@@ -1,0 +1,137 @@
+[
+  {
+    "id": "huntingtons",
+    "disease": "Huntington's Disease",
+    "gene": "HTT",
+    "category": "Neurological",
+    "inheritance": "Autosomal Dominant",
+    "variant_type": "CAG_repeat",
+    "description": "A hereditary neurological disorder associated with expanded CAG repeats in the HTT gene.",
+    "rules": [
+      {
+        "min": 0,
+        "max": 26,
+        "risk_level": "Negative",
+        "confidence": "High",
+        "message": "HTT CAG repeat count is in the normal range."
+      },
+      {
+        "min": 27,
+        "max": 35,
+        "risk_level": "Intermediate",
+        "confidence": "Medium",
+        "message": "HTT CAG repeat count is in the intermediate range."
+      },
+      {
+        "min": 36,
+        "max": 39,
+        "risk_level": "Uncertain",
+        "confidence": "Medium",
+        "message": "HTT CAG repeat count is in the reduced penetrance or uncertain range."
+      },
+      {
+        "min": 40,
+        "max": 999,
+        "risk_level": "High",
+        "confidence": "High",
+        "message": "HTT CAG repeat count is in the high-risk range."
+      }
+    ]
+  },
+  {
+    "id": "fragile_x",
+    "disease": "Fragile X / FMR1 Disorders",
+    "gene": "FMR1",
+    "category": "Neurological",
+    "inheritance": "X-linked",
+    "variant_type": "CGG_repeat",
+    "description": "A genetic condition associated with CGG repeat expansion in the FMR1 gene.",
+    "rules": [
+      {
+        "min": 0,
+        "max": 44,
+        "risk_level": "Negative",
+        "confidence": "High",
+        "message": "FMR1 CGG repeat count is in the normal range."
+      },
+      {
+        "min": 45,
+        "max": 54,
+        "risk_level": "Intermediate",
+        "confidence": "Medium",
+        "message": "FMR1 CGG repeat count is in the intermediate range."
+      },
+      {
+        "min": 55,
+        "max": 200,
+        "risk_level": "Carrier",
+        "confidence": "High",
+        "message": "FMR1 CGG repeat count is in the premutation/carrier range."
+      },
+      {
+        "min": 201,
+        "max": 999,
+        "risk_level": "High",
+        "confidence": "High",
+        "message": "FMR1 CGG repeat count is in the full mutation range."
+      }
+    ]
+  },
+  {
+    "id": "sca1",
+    "disease": "Spinocerebellar Ataxia Type 1",
+    "gene": "ATXN1",
+    "category": "Neurological",
+    "inheritance": "Autosomal Dominant",
+    "variant_type": "CAG_repeat",
+    "description": "A hereditary neurological condition associated with CAG repeat expansion in the ATXN1 gene.",
+    "rules": [
+      {
+        "min": 0,
+        "max": 32,
+        "risk_level": "Negative",
+        "confidence": "High",
+        "message": "ATXN1 CAG repeat count is in the low-risk range."
+      },
+      {
+        "min": 33,
+        "max": 38,
+        "risk_level": "Uncertain",
+        "confidence": "Medium",
+        "message": "ATXN1 CAG repeat count is in an uncertain range."
+      },
+      {
+        "min": 39,
+        "max": 999,
+        "risk_level": "High",
+        "confidence": "High",
+        "message": "ATXN1 CAG repeat count is in a high-risk range."
+      }
+    ]
+  },
+  {
+    "id": "recessive_neuro",
+    "disease": "Example Recessive Neurological Disorder",
+    "gene": "NRD1",
+    "category": "Neurological",
+    "inheritance": "Autosomal Recessive",
+    "variant_type": "sequence_variant",
+    "description": "A demo recessive neurological disorder used to test couple carrier-screening logic.",
+    "classification_rules": [
+      {
+        "classification": "pathogenic",
+        "zygosity": "heterozygous",
+        "risk_level": "Carrier",
+        "confidence": "High",
+        "message": "A single pathogenic variant was detected, suggesting carrier status."
+      },
+      {
+        "classification": "pathogenic",
+        "zygosity": "homozygous",
+        "risk_level": "High",
+        "confidence": "High",
+        "message": "Two pathogenic copies were detected, suggesting high disease concern."
+      }
+    ]
+  }
+]

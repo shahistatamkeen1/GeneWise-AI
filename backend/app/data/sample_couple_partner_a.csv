@@ -1,0 +1,5 @@
+sample_id,gene,variant_type,value,classification,zygosity
+A,HTT,CAG_repeat,42,pathogenic,heterozygous
+A,FMR1,CGG_repeat,31,benign,normal
+A,ATXN1,CAG_repeat,30,benign,normal
+A,NRD1,sequence_variant,1,pathogenic,heterozygous
