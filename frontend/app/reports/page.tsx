@@ -2,43 +2,60 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Clock,
-  Dna,
-  FileText,
-  Trash2,
-  Users,
-} from "lucide-react";
+import { Clock, Dna, FileText, Trash2, Users } from "lucide-react";
 
 import AppShell from "@/components/AppShell";
 import {
-  clearReportHistory,
-  deleteReportFromHistory,
-  getReportHistory,
-  StoredReportHistoryItem,
-} from "@/lib/reportStorage";
+  BackendReportHistoryItem,
+  clearBackendReports,
+  deleteBackendReport,
+  getBackendReportHistory,
+} from "@/lib/api";
 
 export default function ReportsPage() {
-  const [history, setHistory] = useState<StoredReportHistoryItem[]>([]);
+  const [history, setHistory] = useState<BackendReportHistoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  function loadHistory() {
-    const reports = getReportHistory();
-    setHistory(reports);
+  async function loadHistory() {
+    try {
+      setLoading(true);
+      const reports = await getBackendReportHistory();
+      setHistory(reports);
+    } catch {
+      setError("Unable to load reports from backend database.");
+    } finally {
+      setLoading(false);
+    }
   }
 
-  function handleDelete(reportId: string) {
-    deleteReportFromHistory(reportId);
-    loadHistory();
+  async function handleDelete(reportId: string) {
+    await deleteBackendReport(reportId);
+    await loadHistory();
   }
 
-  function handleClearAll() {
-    clearReportHistory();
-    loadHistory();
+  async function handleClearAll() {
+    const confirmed = window.confirm(
+      "Are you sure you want to clear all saved backend reports?"
+    );
+
+    if (!confirmed) return;
+
+    await clearBackendReports();
+    await loadHistory();
   }
 
   useEffect(() => {
     loadHistory();
   }, []);
+
+  const individualCount = history.filter(
+    (item) => item.report_type === "individual"
+  ).length;
+
+  const coupleCount = history.filter(
+    (item) => item.report_type === "couple"
+  ).length;
 
   return (
     <AppShell>
@@ -49,8 +66,7 @@ export default function ReportsPage() {
           </h1>
 
           <p className="mt-2 text-slate-500">
-            View all individual and couple genomic risk reports generated in
-            this browser session.
+            Reports are loaded from the backend SQLite database.
           </p>
         </div>
 
@@ -65,6 +81,12 @@ export default function ReportsPage() {
         )}
       </div>
 
+      {error && (
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
+          {error}
+        </div>
+      )}
+
       <div className="mb-8 grid grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-slate-500">Total Reports</p>
@@ -76,83 +98,62 @@ export default function ReportsPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-indigo-700">Individual Reports</p>
           <h3 className="mt-2 text-3xl font-bold text-indigo-700">
-            {history.filter((item) => item.report_type === "individual").length}
+            {individualCount}
           </h3>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-pink-700">Couple Reports</p>
           <h3 className="mt-2 text-3xl font-bold text-pink-700">
-            {history.filter((item) => item.report_type === "couple").length}
+            {coupleCount}
           </h3>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-emerald-700">Storage</p>
           <h3 className="mt-2 text-xl font-bold text-emerald-700">
-            Local
+            SQLite DB
           </h3>
         </div>
       </div>
 
-      <div className="mb-8 grid grid-cols-2 gap-6">
-        <Link
-          href="/reports/latest-individual"
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-indigo-300"
-        >
-          <Dna className="text-indigo-600" size={34} />
-
-          <h2 className="mt-5 text-xl font-bold text-slate-950">
-            Latest Individual Report
-          </h2>
-
-          <p className="mt-2 text-sm text-slate-500">
-            Open the most recent individual screening result.
-          </p>
-        </Link>
-
-        <Link
-          href="/reports/latest-couple"
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-pink-300"
-        >
-          <Users className="text-pink-600" size={34} />
-
-          <h2 className="mt-5 text-xl font-bold text-slate-950">
-            Latest Couple Report
-          </h2>
-
-          <p className="mt-2 text-sm text-slate-500">
-            Open the most recent couple screening result.
-          </p>
-        </Link>
-      </div>
-
-      {history.length === 0 ? (
+      {loading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <p className="text-sm text-slate-600">Loading reports...</p>
+        </div>
+      ) : history.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
           <FileText className="text-indigo-600" size={40} />
 
           <h2 className="mt-5 text-2xl font-bold text-slate-950">
-            No reports generated yet
+            No reports saved yet
           </h2>
 
           <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
             Run an individual or couple analysis first. Generated reports will
-            appear here automatically.
+            be saved to the backend database and appear here.
           </p>
 
           <div className="mt-6 flex gap-3">
             <Link
-              href="/individual-screening"
+              href="/upload"
               className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
             >
-              Run Individual Screening
+              Go to Upload Hub
+            </Link>
+
+            <Link
+              href="/individual-screening"
+              className="rounded-xl border border-indigo-200 px-5 py-3 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
+            >
+              Individual Screening
             </Link>
 
             <Link
               href="/couple-screening"
-              className="rounded-xl border border-indigo-200 px-5 py-3 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
+              className="rounded-xl border border-pink-200 px-5 py-3 text-sm font-semibold text-pink-700 hover:bg-pink-50"
             >
-              Run Couple Screening
+              Couple Screening
             </Link>
           </div>
         </div>
@@ -190,15 +191,15 @@ export default function ReportsPage() {
 
                         <span>•</span>
 
-                        <span className="capitalize">
-                          {item.source} data
-                        </span>
+                        <span className="capitalize">{item.source} data</span>
 
                         <span>•</span>
 
                         <span className="inline-flex items-center gap-1">
                           <Clock size={14} />
-                          {new Date(item.created_at).toLocaleString()}
+                          {item.created_at
+                            ? new Date(item.created_at).toLocaleString()
+                            : "No date"}
                         </span>
                       </div>
                     </div>

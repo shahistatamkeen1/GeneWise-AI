@@ -13,9 +13,9 @@ import {
 
 import AppShell from "@/components/AppShell";
 import {
-  getReportHistory,
-  StoredReportHistoryItem,
-} from "@/lib/reportStorage";
+  BackendReportDetail,
+  getBackendReportsWithData,
+} from "@/lib/api";
 
 type EvidenceItem = {
   id: string;
@@ -36,7 +36,7 @@ type EvidenceItem = {
 function getRiskBadge(riskLevel: string) {
   const level = riskLevel.toLowerCase();
 
-  if (level === "high") {
+  if (level === "high" || level === "review recommended") {
     return "bg-red-50 text-red-700 border-red-200";
   }
 
@@ -52,7 +52,7 @@ function getRiskBadge(riskLevel: string) {
 }
 
 function buildEvidenceFromHistory(
-  history: StoredReportHistoryItem[]
+  history: BackendReportDetail[]
 ): EvidenceItem[] {
   const evidenceItems: EvidenceItem[] = [];
 
@@ -110,14 +110,24 @@ function buildEvidenceFromHistory(
 }
 
 export default function EvidenceExplorerPage() {
-  const [history, setHistory] = useState<StoredReportHistoryItem[]>([]);
+  const [history, setHistory] = useState<BackendReportDetail[]>([]);
   const [evidence, setEvidence] = useState<EvidenceItem[]>([]);
   const [filter, setFilter] = useState<"all" | "individual" | "couple">("all");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const reports = getReportHistory();
-    setHistory(reports);
-    setEvidence(buildEvidenceFromHistory(reports));
+    async function loadEvidence() {
+      try {
+        setLoading(true);
+        const reports = await getBackendReportsWithData();
+        setHistory(reports);
+        setEvidence(buildEvidenceFromHistory(reports));
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadEvidence();
   }, []);
 
   const filteredEvidence =
@@ -138,6 +148,16 @@ export default function EvidenceExplorerPage() {
   const uncertainCount = evidence.filter((item) =>
     ["uncertain", "intermediate"].includes(item.riskLevel.toLowerCase())
   ).length;
+
+  if (loading) {
+    return (
+      <AppShell>
+        <p className="text-slate-600">
+          Loading evidence from backend database...
+        </p>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
@@ -313,8 +333,8 @@ export default function EvidenceExplorerPage() {
                       </h3>
 
                       <p className="mt-1 text-sm text-slate-500">
-                        {item.gene} • {item.inheritance} •{" "}
-                        {item.reportType} report
+                        {item.gene} • {item.inheritance} • {item.reportType}{" "}
+                        report
                       </p>
                     </div>
                   </div>

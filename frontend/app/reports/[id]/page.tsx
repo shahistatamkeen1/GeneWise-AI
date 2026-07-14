@@ -10,20 +10,17 @@ import AppShell from "@/components/AppShell";
 import FindingsTable from "@/components/FindingsTable";
 import DisclaimerBanner from "@/components/DisclaimerBanner";
 
-
 import {
   downloadReportPdf,
   generateAiExplanationForReport,
+  getBackendReportById,
+  getBackendReportHistory,
   getDemoCoupleReport,
   getDemoIndividualReport,
+  updateBackendReportAiExplanation,
 } from "@/lib/api";
 
-import {
-  getLatestCoupleReport,
-  getLatestIndividualReport,
-  getReportFromHistory,
-  saveLatestAiExplanation,
-} from "@/lib/reportStorage";
+import { saveLatestAiExplanation } from "@/lib/reportStorage";
 
 export default function ReportDetailsPage() {
   const params = useParams();
@@ -40,27 +37,23 @@ export default function ReportDetailsPage() {
         setNotFound(false);
         setAiExplanation(null);
 
-        if (id === "latest-individual") {
-          const stored = getLatestIndividualReport();
+        if (id === "latest-individual" || id === "latest-couple") {
+          const history = await getBackendReportHistory();
 
-          if (!stored) {
+          const desiredType =
+            id === "latest-individual" ? "individual" : "couple";
+
+          const latest = history.find(
+            (item) => item.report_type === desiredType
+          );
+
+          if (!latest) {
             setNotFound(true);
             return;
           }
 
-          setData(stored);
-          return;
-        }
-
-        if (id === "latest-couple") {
-          const stored = getLatestCoupleReport();
-
-          if (!stored) {
-            setNotFound(true);
-            return;
-          }
-
-          setData(stored);
+          const detail = await getBackendReportById(latest.id);
+          setData(detail);
           return;
         }
 
@@ -68,32 +61,36 @@ export default function ReportDetailsPage() {
           const response = await getDemoCoupleReport();
 
           setData({
-            report: response.report,
+            id: "couple-demo",
+            report_type: "couple",
+            title: "Demo Couple Report",
+            source: "demo",
             created_at: new Date().toISOString(),
+            report: response.report,
+            ai_explanation: null,
           });
 
           return;
         }
 
-        const historyReport = getReportFromHistory(id);
+        if (id === "individual-demo") {
+          const response = await getDemoIndividualReport();
 
-if (historyReport) {
-  setData({
-    report: historyReport.report,
-    ai_explanation: historyReport.ai_explanation || null,
-    created_at: historyReport.created_at,
-  });
+          setData({
+            id: "individual-demo",
+            report_type: "individual",
+            title: "Demo Individual Report",
+            source: "demo",
+            created_at: new Date().toISOString(),
+            report: response.report,
+            ai_explanation: response.ai_explanation,
+          });
 
-  return;
-}
+          return;
+        }
 
-        const response = await getDemoIndividualReport();
-
-        setData({
-          report: response.report,
-          ai_explanation: response.ai_explanation,
-          created_at: new Date().toISOString(),
-        });
+        const detail = await getBackendReportById(id);
+        setData(detail);
       } catch {
         setNotFound(true);
       }
@@ -103,40 +100,55 @@ if (historyReport) {
   }, [id]);
 
   async function handleDownloadPdf() {
-  if (!data?.report) return;
+    if (!data?.report) return;
 
-  const explanationForPdf =
-    aiExplanation || data.ai_explanation || null;
+    const explanationForPdf = aiExplanation || data.ai_explanation || null;
 
-  await downloadReportPdf(data.report, explanationForPdf);
-}
+    await downloadReportPdf(data.report, explanationForPdf);
+  }
 
   async function handleGenerateAiExplanation() {
-  if (!data?.report) return;
+    if (!data?.report) return;
 
-  setAiLoading(true);
+    setAiLoading(true);
 
-  try {
-    const response = await generateAiExplanationForReport(data.report);
-    setAiExplanation(response);
+    try {
+      const response = await generateAiExplanationForReport(data.report);
+setAiExplanation(response);
 
-    const reportType = data.report.report_type === "couple" ? "couple" : "individual";
+if (
+  data.id &&
+  data.id !== "individual-demo" &&
+  data.id !== "couple-demo" &&
+  data.id !== "latest-individual" &&
+  data.id !== "latest-couple"
+) {
+  await updateBackendReportAiExplanation(data.id, response);
 
-    saveLatestAiExplanation({
-      report_type: reportType,
-      title:
-        reportType === "couple"
-          ? "Couple Genomic Risk AI Explanation"
-          : "Individual Genomic Risk AI Explanation",
-      ai_explanation: response.ai_explanation,
-      safety_note: response.safety_note,
-      source: response.source,
-      created_at: new Date().toISOString(),
-    });
-  } finally {
-    setAiLoading(false);
-  }
+  setData((prev: any) => ({
+    ...prev,
+    ai_explanation: response,
+  }));
 }
+
+      const reportType =
+        data.report.report_type === "couple" ? "couple" : "individual";
+
+      saveLatestAiExplanation({
+        report_type: reportType,
+        title:
+          reportType === "couple"
+            ? "Couple Genomic Risk AI Explanation"
+            : "Individual Genomic Risk AI Explanation",
+        ai_explanation: response.ai_explanation,
+        safety_note: response.safety_note,
+        source: response.source,
+        created_at: new Date().toISOString(),
+      });
+    } finally {
+      setAiLoading(false);
+    }
+  }
 
   if (notFound) {
     return (
@@ -152,17 +164,17 @@ if (historyReport) {
 
           <div className="mt-6 flex gap-3">
             <Link
-              href="/individual-screening"
+              href="/upload"
               className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
             >
-              Run Individual Analysis
+              Go to Upload Hub
             </Link>
 
             <Link
-              href="/couple-screening"
+              href="/reports"
               className="rounded-xl border border-indigo-200 px-5 py-3 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
             >
-              Run Couple Analysis
+              View Reports
             </Link>
           </div>
         </div>
@@ -173,26 +185,25 @@ if (historyReport) {
   if (!data) {
     return (
       <AppShell>
-        <p className="text-slate-600">Loading report...</p>
+        <p className="text-slate-600">Loading report from backend database...</p>
       </AppShell>
     );
   }
 
   const report = data.report;
 
-const aiBlock = aiExplanation && (
-  <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-6">
-    <div className="mb-5 flex items-center justify-between">
-      <h2 className="text-xl font-bold text-slate-950">
-        Real AI Explanation
-      </h2>
+  const displayedAiExplanation = aiExplanation || data.ai_explanation || null;
 
-      <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-indigo-700">
-        Source: {aiExplanation.source}
-      </span>
-    </div>
+  const aiBlock = displayedAiExplanation && (
+    <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-6">
+      <div className="mb-5 flex items-center justify-between">
+        <h2 className="text-xl font-bold text-slate-950">AI Explanation</h2>
 
-    <div className="prose prose-sm max-w-none text-slate-700">
+        <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-indigo-700">
+          Source: {displayedAiExplanation.source || "saved"}
+        </span>
+      </div>
+
       <ReactMarkdown
         components={{
           h1: ({ children }) => (
@@ -225,9 +236,7 @@ const aiBlock = aiExplanation && (
               {children}
             </ol>
           ),
-          li: ({ children }) => (
-            <li className="leading-7">{children}</li>
-          ),
+          li: ({ children }) => <li className="leading-7">{children}</li>,
           strong: ({ children }) => (
             <strong className="font-semibold text-slate-950">
               {children}
@@ -235,15 +244,16 @@ const aiBlock = aiExplanation && (
           ),
         }}
       >
-        {aiExplanation.ai_explanation}
+        {displayedAiExplanation.ai_explanation}
       </ReactMarkdown>
-    </div>
 
-    <div className="mt-5 rounded-xl bg-white p-4 text-xs leading-6 text-indigo-700">
-      {aiExplanation.safety_note}
+      {displayedAiExplanation.safety_note && (
+        <div className="mt-5 rounded-xl bg-white p-4 text-xs leading-6 text-indigo-700">
+          {displayedAiExplanation.safety_note}
+        </div>
+      )}
     </div>
-  </div>
-);
+  );
 
   if (report.report_type === "couple") {
     return (
@@ -443,22 +453,6 @@ const aiBlock = aiExplanation && (
 
       <div className="space-y-6">
         <FindingsTable findings={report.findings} />
-
-        {data.ai_explanation && (
-          <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-6">
-            <h2 className="text-xl font-bold text-slate-950">
-              Saved AI Explanation
-            </h2>
-
-            <p className="mt-3 text-sm leading-7 text-slate-700">
-              {data.ai_explanation.ai_explanation}
-            </p>
-
-            <p className="mt-4 text-xs text-indigo-700">
-              {data.ai_explanation.safety_note}
-            </p>
-          </div>
-        )}
 
         {aiBlock}
 

@@ -7,6 +7,19 @@ export const api = axios.create({
   baseURL: API_BASE_URL,
 });
 
+export type BackendReportHistoryItem = {
+  id: string;
+  report_type: "individual" | "couple";
+  title: string;
+  source: "demo" | "upload" | string;
+  created_at: string;
+};
+
+export type BackendReportDetail = BackendReportHistoryItem & {
+  report: any;
+  ai_explanation: any | null;
+};
+
 export async function getDemoIndividualReport() {
   const response = await api.get("/api/reports/demo/individual");
   return response.data;
@@ -22,7 +35,6 @@ export async function analyzeUploadedIndividualFile(file: File) {
   formData.append("file", file);
 
   const response = await api.post("/api/analyze/individual", formData);
-
   return response.data;
 }
 
@@ -35,7 +47,11 @@ export async function analyzeUploadedCoupleFiles(
   formData.append("partner_b_file", partnerBFile);
 
   const response = await api.post("/api/analyze/couple", formData);
+  return response.data;
+}
 
+export async function generateAiExplanationForReport(report: any) {
+  const response = await api.post("/api/ai/explain-report", report);
   return response.data;
 }
 
@@ -69,7 +85,68 @@ export async function downloadReportPdf(report: any, aiExplanation?: any) {
   window.URL.revokeObjectURL(url);
 }
 
-export async function generateAiExplanationForReport(report: any) {
-  const response = await api.post("/api/ai/explain-report", report);
+export async function saveReportToBackend(
+  report: any,
+  source: "demo" | "upload" = "upload",
+  aiExplanation: any = null
+) {
+  const response = await api.post("/api/reports/save", {
+    report,
+    source,
+    ai_explanation: aiExplanation,
+  });
+
+  return response.data;
+}
+
+export async function getBackendReportHistory(): Promise<
+  BackendReportHistoryItem[]
+> {
+  const response = await api.get("/api/reports/history");
+  return response.data.reports || [];
+}
+
+export async function getBackendReportById(
+  reportId: string
+): Promise<BackendReportDetail> {
+  const response = await api.get(`/api/reports/history/${reportId}`);
+  return response.data;
+}
+
+export async function getBackendReportsWithData(): Promise<
+  BackendReportDetail[]
+> {
+  const history = await getBackendReportHistory();
+
+  const results = await Promise.allSettled(
+    history.map((item) => getBackendReportById(item.id))
+  );
+
+  return results
+    .filter((result) => result.status === "fulfilled")
+    .map((result: any) => result.value);
+}
+
+export async function deleteBackendReport(reportId: string) {
+  const response = await api.delete(`/api/reports/history/${reportId}`);
+  return response.data;
+}
+
+export async function clearBackendReports() {
+  const response = await api.delete("/api/reports/history");
+  return response.data;
+}
+
+export async function updateBackendReportAiExplanation(
+  reportId: string,
+  aiExplanation: any
+) {
+  const response = await api.put(
+    `/api/reports/history/${reportId}/ai-explanation`,
+    {
+      ai_explanation: aiExplanation,
+    }
+  );
+
   return response.data;
 }

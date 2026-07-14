@@ -15,8 +15,8 @@ import AppShell from "@/components/AppShell";
 import {
   analyzeUploadedCoupleFiles,
   analyzeUploadedIndividualFile,
+  saveReportToBackend,
 } from "@/lib/api";
-import { saveReportToHistory } from "@/lib/reportStorage";
 
 type UploadMode = "individual" | "couple";
 
@@ -100,14 +100,9 @@ B_TEST,NRD1,sequence_variant,1,pathogenic,heterozygous
         validateCsvFile(individualFile, "an individual CSV file");
 
         const report = await analyzeUploadedIndividualFile(individualFile!);
+        const saved = await saveReportToBackend(report, "upload", null);
 
-        const reportId = saveReportToHistory({
-          report,
-          source: "upload",
-          ai_explanation: null,
-        });
-
-        router.push(reportId ? `/reports/${reportId}` : "/reports/latest-individual");
+        router.push(`/reports/${saved.report_id}`);
         return;
       }
 
@@ -119,12 +114,9 @@ B_TEST,NRD1,sequence_variant,1,pathogenic,heterozygous
         partnerBFile!
       );
 
-      const reportId = saveReportToHistory({
-        report,
-        source: "upload",
-      });
+      const saved = await saveReportToBackend(report, "upload", null);
 
-      router.push(reportId ? `/reports/${reportId}` : "/reports/latest-couple");
+      router.push(`/reports/${saved.report_id}`);
     } catch (err: any) {
       setError(
         err?.response?.data?.detail ||
@@ -335,7 +327,7 @@ B_TEST,NRD1,sequence_variant,1,pathogenic,heterozygous
             <h3 className="font-bold text-slate-950">Ready to analyze?</h3>
             <p className="mt-1 text-sm text-slate-500">
               Your uploaded file will be processed by the GeneWise AI risk
-              engine and saved to reports history.
+              engine and saved to the backend database.
             </p>
           </div>
 

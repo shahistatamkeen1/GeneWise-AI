@@ -18,18 +18,28 @@ import RiskOverview from "@/components/RiskOverview";
 import DisclaimerBanner from "@/components/DisclaimerBanner";
 
 import {
-  getReportHistory,
-  StoredReportHistoryItem,
-} from "@/lib/reportStorage";
+  BackendReportDetail,
+  getBackendReportsWithData,
+} from "@/lib/api";
 
 import { Summary } from "@/types/genewise";
 
 export default function DashboardPage() {
-  const [history, setHistory] = useState<StoredReportHistoryItem[]>([]);
+  const [history, setHistory] = useState<BackendReportDetail[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const reports = getReportHistory();
-    setHistory(reports);
+    async function loadDashboardReports() {
+      try {
+        setLoading(true);
+        const reports = await getBackendReportsWithData();
+        setHistory(reports);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadDashboardReports();
   }, []);
 
   const totalReports = history.length;
@@ -74,6 +84,16 @@ export default function DashboardPage() {
 
   const latestReports = history.slice(0, 4);
 
+  if (loading) {
+    return (
+      <AppShell>
+        <p className="text-slate-600">
+          Loading dashboard from backend database...
+        </p>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell>
       <div className="mb-8 flex items-start justify-between">
@@ -100,7 +120,7 @@ export default function DashboardPage() {
         <StatCard
           title="Total Reports"
           value={totalReports}
-          subtitle="Generated reports"
+          subtitle="Saved in database"
           icon={FileText}
           tone="purple"
         />
@@ -228,12 +248,8 @@ export default function DashboardPage() {
                   className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 hover:bg-emerald-100"
                 >
                   <ShieldCheck className="text-emerald-600" size={28} />
-                  <h4 className="mt-3 font-bold text-slate-950">
-                    Evidence
-                  </h4>
-                  <p className="mt-1 text-sm text-slate-600">
-                    See rule trace
-                  </p>
+                  <h4 className="mt-3 font-bold text-slate-950">Evidence</h4>
+                  <p className="mt-1 text-sm text-slate-600">See rule trace</p>
                 </Link>
               </div>
             </div>
@@ -286,7 +302,9 @@ export default function DashboardPage() {
 
                         <p className="mt-1 text-sm text-slate-500">
                           {item.source} data •{" "}
-                          {new Date(item.created_at).toLocaleString()}
+                          {item.created_at
+                            ? new Date(item.created_at).toLocaleString()
+                            : "No date"}
                         </p>
                       </div>
                     </div>

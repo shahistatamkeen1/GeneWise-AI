@@ -77,6 +77,7 @@ saveReportToHistory({
 saveReportToHistory({
   report: response,
   source: "upload",
+  ai_explanation: null,
 });
     } catch (err: any) {
       setError(

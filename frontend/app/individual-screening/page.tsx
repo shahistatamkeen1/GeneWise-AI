@@ -15,6 +15,7 @@ import {
 import {
   analyzeUploadedIndividualFile,
   getDemoIndividualReport,
+  saveReportToBackend,
 } from "@/lib/api";
 
 import {

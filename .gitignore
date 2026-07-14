@@ -3,6 +3,12 @@ backend/venv/
 __pycache__/
 *.pyc
 
+# SQLite database
+backend/genewise_ai.db
+*.db
+*.sqlite
+*.sqlite3
+
 # Environment files
 .env
 .env.local
